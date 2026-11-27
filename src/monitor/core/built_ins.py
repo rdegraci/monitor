@@ -635,7 +635,10 @@ def configure_built_ins() -> None:
                 {
                     "command": "make_commit",
                     "function": lambda arg=None: make_commit_command(arg, print_func=print),
-                    "description": "Create a git commit with staged changes.",
+                    "description": (
+                        "Create a git commit with staged changes. "
+                        "Pass y (or yes) to auto-accept the suggested message."
+                    ),
                 },
                 {
                     "command": "rg",

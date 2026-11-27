@@ -224,9 +224,15 @@ def make_commit_command(arg=None, print_func=print):
     Orchestrate the interactive commit flow for :make_commit built-in.
     Shows a diff, generates message, allows edit, and commits.
     Uses centralized git wrapper perform_git_commit.
+
+    Args:
+        arg: Optional command argument. Pass ``y`` or ``yes`` to auto-accept
+            the suggested commit message without an interactive prompt.
+        print_func: Callable used for user-facing output.
     """
     logger.info(f"Starting make_commit_command with arg={arg!r}")
     try:
+        auto_accept = isinstance(arg, str) and arg.strip().lower() in ("y", "yes")
         diff_output = get_staged_diff(silent=True)
         if not diff_output.strip():
             logger.info("No staged changes found. Aborting commit flow.")
@@ -261,13 +267,20 @@ def make_commit_command(arg=None, print_func=print):
             f"{yellow}{commit_message}{reset}\n\n"
         )
 
-        resp = (
-            input(
-                "Use this commit message? [y/yes] to accept, [e/edit] to edit, [n/no] to abort: "
+        if auto_accept:
+            logger.info(
+                "Auto-accepting suggested commit message via arg=%r.",
+                arg,
             )
-            .strip()
-            .lower()
-        )
+            resp = "y"
+        else:
+            resp = (
+                input(
+                    "Use this commit message? [y/yes] to accept, [e/edit] to edit, [n/no] to abort: "
+                )
+                .strip()
+                .lower()
+            )
         if resp in ("e", "edit"):
             logger.info(
                 "User selected 'Edit'. Opening editor for commit message editing."

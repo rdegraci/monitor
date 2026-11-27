@@ -147,6 +147,77 @@ class TestCommitCommand(unittest.TestCase):
             "✅ Commit created successfully" in combined_printed
         ), "The commit success message was not printed. Captured: %s" % outputs
 
+    @patch("monitor.core.commit.perform_git_commit")
+    @patch("monitor.core.commit.get_suggested_commit_message", return_value="Add new feature")
+    @patch("monitor.core.commit.get_staged_diff", return_value="diff --git ...")
+    @patch("monitor.core.commit.input")
+    def test_make_commit_command_auto_accept_arg_y(
+        self,
+        mock_input,
+        mock_get_staged_diff,
+        mock_get_message,
+        mock_perform_git_commit,
+    ):
+        """`:make_commit y` skips the prompt and commits the suggested message."""
+        outputs = []
+
+        def capprint(msg, *a, **k):
+            outputs.append(str(msg))
+
+        commit.make_commit_command(arg="y", print_func=capprint)
+
+        mock_input.assert_not_called()
+        mock_perform_git_commit.assert_called_once_with("Add new feature")
+        combined_printed = "\n".join(outputs)
+        assert (
+            "✅ Commit created successfully" in combined_printed
+        ), "The commit success message was not printed. Captured: %s" % outputs
+
+    @patch("monitor.core.commit.perform_git_commit")
+    @patch("monitor.core.commit.get_suggested_commit_message", return_value="Add new feature")
+    @patch("monitor.core.commit.get_staged_diff", return_value="diff --git ...")
+    @patch("monitor.core.commit.input")
+    def test_make_commit_command_auto_accept_arg_yes_case_insensitive(
+        self,
+        mock_input,
+        mock_get_staged_diff,
+        mock_get_message,
+        mock_perform_git_commit,
+    ):
+        """`:make_commit Yes` also auto-accepts without prompting."""
+        outputs = []
+
+        def capprint(msg, *a, **k):
+            outputs.append(str(msg))
+
+        commit.make_commit_command(arg="Yes", print_func=capprint)
+
+        mock_input.assert_not_called()
+        mock_perform_git_commit.assert_called_once_with("Add new feature")
+
+    @patch("monitor.core.commit.perform_git_commit")
+    @patch("monitor.core.commit.get_suggested_commit_message", return_value="msg")
+    @patch("monitor.core.commit.get_staged_diff", return_value="diff --git ...")
+    @patch("monitor.core.commit.input", return_value="n")
+    def test_make_commit_command_non_yes_arg_still_prompts(
+        self,
+        mock_input,
+        mock_get_staged_diff,
+        mock_get_message,
+        mock_perform_git_commit,
+    ):
+        """A non-yes arg still prompts interactively and does not auto-accept."""
+        outputs = []
+
+        def capprint(msg, *a, **k):
+            outputs.append(str(msg))
+
+        commit.make_commit_command(arg="edit-me", print_func=capprint)
+
+        mock_input.assert_called_once()
+        mock_perform_git_commit.assert_not_called()
+        assert "Aborting commit." in "\n".join(outputs)
+
     @patch("monitor.core.commit.get_staged_diff", return_value="")
     def test_make_commit_command_no_staged_changes(self, mock_get_staged_diff):
         """No staged changes prints friendly message and no commit."""
